@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.7 - 2026-12-30
+
+- Tab does not freeze any more one second after it has come. The menu looked for its fonts just then, which can take seconds. That is done before Tab
+  shows itself now, so it may come a little later, but in one go.
+
 ## 0.27.6 - 2026-12-30
 
 - The detective keeps its eyes. When it hid from the mouse, or when the wind had taken its newspaper, it used to take them off its face. Now it shuts them,

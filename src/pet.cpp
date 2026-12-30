@@ -224,17 +224,6 @@ bool Pet::start()
     applySound();
     updateWanted();
     fillMenu(&m_menu);
-    // The first time a menu is shown, its fonts and its looks have to be found, and that can take seconds. Done here, a
-    // little after the start, the first right click is as quick as every other one.
-    QTimer::singleShot(1500, this, [this] {
-        const auto all = m_menu.findChildren<QMenu *>();
-        m_menu.ensurePolished();
-        m_menu.sizeHint();
-        for (QMenu *m : all) {
-            m->ensurePolished();
-            m->sizeHint();
-        }
-    });
     m_marked.setSingleShot(true);
     m_marked.setInterval(400);
     connect(&m_marked, &QTimer::timeout, this, [this] {
@@ -253,6 +242,15 @@ bool Pet::start()
     m_main.setScreen(home());
     m_main.setMask(Nowhere);
     m_main.show();
+    // The first time a menu is shown, its fonts and its looks have to be found, and that can take seconds. Done here, the first right
+    // click is as quick as every other one. Tab is not on the screen yet, so nobody sees it stop in the middle of a movement.
+    const auto all = m_menu.findChildren<QMenu *>();
+    m_menu.ensurePolished();
+    m_menu.sizeHint();
+    for (QMenu *m : all) {
+        m->ensurePolished();
+        m->sizeHint();
+    }
     return true;
 }
 

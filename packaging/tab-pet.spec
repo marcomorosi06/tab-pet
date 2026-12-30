@@ -4,7 +4,7 @@
 %bcond_with scenes
 
 Name:           tab-pet
-Version:        0.27.6
+Version:        0.27.7
 Release:        1%{?dist}
 Summary:        A small paper friend that lives on your Plasma panel
 License:        EUPL-1.2 AND MIT
@@ -82,6 +82,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/org.tabpet.Tab.deskto
 %{_userunitdir}/tab-pet.service
 
 %changelog
+* Wed Dec 30 2026 Tab desktop pet contributors <tab-pet@localhost> - 0.27.7-1
+- See CHANGELOG.md
+
 * Wed Dec 30 2026 Tab desktop pet contributors <tab-pet@localhost> - 0.27.6-1
 - See CHANGELOG.md
 
