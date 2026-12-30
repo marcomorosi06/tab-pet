@@ -26,8 +26,8 @@ Needs Plasma 6.6 or newer (6.8 recommended) on Wayland, Linux 6.3 or newer, xdg-
 On Fedora:
 
 ```sh
-tar xzf tab-pet-0.27.5.tar.gz
-cd tab-pet-0.27.5
+tar xzf tab-pet-0.27.6.tar.gz
+cd tab-pet-0.27.6
 ./start.sh windows
 ```
 
@@ -39,10 +39,10 @@ tells Tab where your windows are, and switches it on. Without that word Tab stay
 <br>
 
 sudo dnf install rpm-build dnf5-plugins
-    tar xzf tab-pet-0.27.5.tar.gz
-    sudo dnf builddep tab-pet-0.27.5/packaging/tab-pet.spec
-    rpmbuild -tb tab-pet-0.27.5.tar.gz
-    sudo dnf install ~/rpmbuild/RPMS/*/tab-pet-0.27.5-*.rpm
+    tar xzf tab-pet-0.27.6.tar.gz
+    sudo dnf builddep tab-pet-0.27.6/packaging/tab-pet.spec
+    rpmbuild -tb tab-pet-0.27.6.tar.gz
+    sudo dnf install ~/rpmbuild/RPMS/*/tab-pet-0.27.6-*.rpm
 
 The build runs the quick tests, the ones for the sandbox included. In the long ones Tab plays every scene there is and spends three
 hours on an empty desktop. That takes half an hour or more, depending on the computer: `rpmbuild -tb --with scenes`.
@@ -250,7 +250,7 @@ After "Reactions for programs" is on in the menu Tab can be glad or upset about 
 make && tab-pet --react done || tab-pet --react fail
 ```
 
-That is for the installed package. With `start.sh` the program is in the folder of Tab: write `/path/to/tab-pet-0.27.5/build/tab-pet` instead of `tab-pet`.
+That is for the installed package. With `start.sh` the program is in the folder of Tab: write `/path/to/tab-pet-0.27.6/build/tab-pet` instead of `tab-pet`.
 
 Names: `done`, `fail`, `hello`, `love`, `look`.
 

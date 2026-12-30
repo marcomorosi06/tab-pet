@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.27.6 - 2026-12-30
+
+- The detective keeps its eyes. When it hid from the mouse, or when the wind had taken its newspaper, it used to take them off its face. Now it shuts them,
+  and peeks. It also reads over the edge of the newspaper until there are holes in it.
+- The dog with three heads is a large black and tan watchdog now, not a coyote with two more heads. Every head has a place, a collar, ears and a will of its
+  own, turns round without being flipped, breathes, pants, barks and falls asleep by itself. The balls stay in their mouths.
+
 ## 0.27.5 - 2026-12-30
 
 - The README says that the code was written with a lot of help from AI, and whom to write to. SECURITY.md has a contact for security reports.

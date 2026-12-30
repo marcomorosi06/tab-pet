@@ -7,7 +7,7 @@
         "Id": "tab-windows",
         "License": "EUPL-1.2",
         "Name": "Tab: window positions",
-        "Version": "0.27.5"
+        "Version": "0.27.6"
     },
     "X-Plasma-API": "javascript",
     "X-Plasma-MainScript": "code/main.js"

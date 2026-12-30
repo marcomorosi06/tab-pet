@@ -452,6 +452,8 @@ const PUP = {
 const COYOTE = { C: "#b59a78", K: "#4d3d33", G: "#7f7166", L: "#eadcc4", far: "#86705c" };
 // howl: its nose goes up. low2: it lies down. glad: its tail has good news. tones: another coat.
 function drawPup(g, a, r) {
+  // There is one with more heads than that, see legion.js.
+  if (a.three) return drawHound(g, a);
   const s = a.sit,
     lie = a.low2,
     M = (k) => [mix(PUP[k][0][0], PUP[k][1][0], s), mix(PUP[k][0][1], PUP[k][1][1], s)],
@@ -506,15 +508,6 @@ function drawPup(g, a, r) {
   if (stands > 0.02) etchLeg(g, legs[2], 7, 1.6, C, K);
   else g.path(`M${f1(hip[0] + 9)} ${f1(hip[1] - 4)}Q${f1(hip[0] + 15)} ${f1(hip[1] + 1)} ${f1(hip[0] + 11)} ${f1(hip[1] + 7)}`, "", K, 1, 0.5);
   etchLeg(g, legs[0], 4.8, 1.6, C, K, Math.max(s, lie));
-  // The others of its heads, if there are any, see Cerberus.
-  if (a.heads)
-    for (const h of a.heads) {
-      const x = hd[0] + h.x * (1 - lie * 0.4),
-        y = hd[1] + h.y * (1 - lie * 0.75);
-      g.piece(taper([[sh[0] - 1, sh[1] + 1], [mix(sh[0], x, 0.55), mix(sh[1], y, 0.5) + 2], [x - 2 * h.f2, y + 2]], [8, 6.4, 5]));
-      g.body(C, 2, 0.9, "", 1);
-      pupHead(g, h, x + 1, y, lie, up, a.tones);
-    }
   pupHead(g, a, hd[0] + 1, hd[1], lie, up, a.tones);
 }
 // Its head, there. lie: how far it has lain down. up: whether it is on its way up.
@@ -770,6 +763,7 @@ function headOf(a) {
   const s = a.sit || 0,
     who = a.like || a.draw,
     k = who === drawCat ? CAT : who === drawPup ? PUP : null;
+  if (a.crown) return a.crown();
   if (k) {
     const lie = a.low2 || 0;
     return [mix(mix(k.head[0][0], k.head[1][0], s), k === CAT ? 19 : 30, lie) + 1.6 + a.hx * 1.1, mix(-mix(k.head[0][1], k.head[1][1], s), k === CAT ? 11.6 : 10, lie) + 9];

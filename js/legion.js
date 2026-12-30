@@ -2333,61 +2333,275 @@ CLIPS.geese = function* (r) {
 
 // ---- three heads are better than one ----
 
-// Every one of them has a will of its own. The one in the middle is the dog itself, one of the others looks after what is
-// behind them, unless there is something worth seeing in front.
+// A large black and tan dog, as those have them who watch doors. Standing, and sitting.
+const HOUND = {
+  hip: [[-20, -29], [-11, -14]],
+  shoulder: [[13, -30], [8, -29]],
+  order: [[0, 0], [0.5, 0.12], [0.75, 0.55], [0.25, 0.66]],
+  reach: [2, -2],
+  step: 19,
+  lift: 6,
+  sitFront: 9,
+  sitBack: 1,
+};
+const HOUNDCOAT = "#5c556e",
+  HOUNDFAR = "#443e55",
+  HOUNDTAN = "#d2a06a",
+  HOUNDLINE = "#2b2638",
+  HOUNDSIZE = 1.12;
+// Every head has a place of its own, standing, sitting and lying down, and nobody is in front of somebody else. ears: up, one of them
+// folded, or hanging down. wary: how often it looks behind itself.
+const THREE = [
+  { at: [[-6, -70], [-12, -69], [-3, -28]], root: [6, -35], ears: 0, wary: 0.5, collar: "#e5405e" },
+  { at: [[24, -61], [17, -64], [53, -11.5]], root: [13, -34], ears: 1, wary: 0.12, collar: "#5f8ddb" },
+  { at: [[41, -34], [34, -39], [21, -13]], root: [18, -29], ears: 2, wary: 0.05, collar: "#f0c04a" },
+];
+// Every one of them has a will of its own: it looks where it likes, a little later than the others, and turns its head for that
+// and does not flip it. sees: what it has to look at. howl: its nose goes up. snap: it barks. glad: it pants. out: how far it
+// reaches for something. All of these are of one head, the ones of the dog are for all three.
 class Cerberus extends Critter {
   constructor(x, y, more) {
-    super(x, y, [70, 10, 76, 128], drawPup, Object.assign({ like: drawPup, howl: 0, low2: 0, glad: 0, stride: 33, sits: 99 }, more));
-    const one = (x0, y0, x1, y1, turn2, f2) => ({ from: [x0, y0], to2: [x1, y1], x: x0, y: y0, turn2, f2, faces: f2, howl: 0, glad: 0, lid: 1, hx: 0, hy: 0, ear: 0, lean: 0, age: 0, blinks: rnd(1, 4), sees: null });
-    this.heads = [one(-15, -13, -5, -32, -8, -1), one(5, -17, 5, -17, 4, 1)];
+    super(x, y, [70, 10, 70, 104], drawPup, Object.assign({ like: drawPup, howl: 0, low2: 0, glad: 0, stride: 37, sits: 99, bulk: [38, 70, 2], pulled: 0 }, more));
+    this.three = THREE.map((o, i) => ({
+      o, x: o.at[0][0], y: o.at[0][1], turn: 1.1, pitch: 0, cocks: 0, howl: 0, snap: 0, glad: 0, out: 0, asleep: false, sees: null,
+      up: 0, jaw: 0, pant: 0, ear: 0, lid: 1, blinks: rnd(0.6, 4), idle: rnd(0.8, 2.5), glance: 0, tilts: 0, t: i * 1.7,
+    }));
   }
   tick(dt, r) {
     super.tick(dt, r);
-    for (const h of this.heads) {
-      h.age += dt;
-      h.ear = this.ear;
-      h.lean = this.lean + h.turn2 * 0.5;
+    if (dt <= 0) return;
+    const go = this.walk * (1 - this.sit),
+      beat = this.phase * Math.PI * 2,
+      side = this.d;
+    this.pulled = nears(this.pulled, clamp(this.speed * side * 0.02, -5, 9), 7, dt);
+    this.three.forEach((h, i) => {
+      const lie = this.low2,
+        sleeps = h.asleep || this.dozes,
+        [a, b, c] = h.o.at,
+        rest = [mix(mix(a[0], b[0], this.sit), c[0], lie), mix(mix(a[1], b[1], this.sit), c[1], lie)];
+      h.t += dt;
+      // When nothing happens they do not all look at the same thing.
+      h.idle -= dt;
+      if (h.idle < 0) {
+        h.glance = h.glance || Math.random() > 0.6 ? 0 : Math.random() < h.o.wary ? -1 : 1;
+        h.idle = h.glance ? rnd(0.7, 1.5) : rnd(1.6, 3.6);
+        h.tilts = Math.random() < 0.35 ? rnd(-13, 13) : 0;
+      }
+      const at = h.sees || (this.asleep ? null : this.sees) || (h.glance ? [this.x + 150 * side * h.glance, this.y + 60] : [r.m.x, r.fl + r.m.y + 36]),
+        dx = (at[0] - this.x) * side - h.x * HOUNDSIZE,
+        dy = at[1] - this.y + h.y * HOUNDSIZE,
+        way = sleeps ? 1.15 : clamp(dx / 38, -1.2, 1.2);
+      h.turn = nears(h.turn, way, sleeps ? 3 : 7.5 - i * 0.7, dt);
+      h.pitch = nears(h.pitch, sleeps ? 7 * (1 - lie) + 2 : clamp((-dy / Math.max(60, Math.abs(dx))) * 40, -24, 24) * (1 - lie * 0.7), 7, dt);
+      h.cocks = nears(h.cocks, sleeps ? (i - 1) * 4 : h.tilts, 5, dt);
+      // The mouth opens fast and shuts a little slower. Both the long howl and the short bark come from the neck.
+      h.up = nears(h.up, Math.max(h.howl, this.howl), 9, dt);
+      h.jaw = nears(h.jaw, Math.max(h.snap, h.howl * 0.8, this.howl * 0.8), h.snap || h.howl ? 34 : 17, dt);
+      h.pant = nears(h.pant, sleeps ? 0 : Math.max(h.glad, this.glad), 8, dt);
       h.blinks -= dt;
-      if (h.blinks < 0) h.blinks = rnd(1.6, 4.4);
-      h.lid = nears(h.lid, h.asleep || h.blinks < 0.085 ? 0 : 1, 40, dt);
-      const at = h.sees || [this.x + 90 * this.d * h.faces, this.y + 40];
-      if (!h.asleep) h.f2 = nears(h.f2, (at[0] - this.x) * this.d < -8 ? -1 : 1, 9, dt);
-      if (Math.abs(h.f2) < 0.08) h.f2 = 0.08 * (h.f2 < 0 ? -1 : 1);
-      const k = clamp((h.f2 + 1) / 2, 0, 1);
-      h.x = mix(h.from[0], h.to2[0], k) - 40 * this.low2 * (1 - k); // lying down, it has the back for a cushion
-      h.y = mix(h.from[1], h.to2[1], k);
-      h.hx = nears(h.hx, clamp(Math.abs(at[0] - this.x) / 26, 0, 2.6), 7, dt);
-      h.hy = nears(h.hy, clamp((this.y + 44 - at[1]) / 26, -2.6, 2.6) + (h.asleep ? 3 : 0), 7, dt);
-    }
-    if (this.asleep) this.lid = 0;
+      if (h.blinks < 0) h.blinks = rnd(1.8, 4.8);
+      h.lid = nears(h.lid, sleeps || h.blinks < 0.09 ? 0 : 1, sleeps ? 6 : 42, dt);
+      springs(h, "ear", clamp(-this.rise * 0.05 - Math.abs(this.speed) * 0.05 - h.jaw * 9 - h.up * 14, -26, 20), 190, 12 - i, dt);
+      // Necks give: they carry on when the dog stops, go up and down one after the other, and lean towards what is of interest.
+      const reach = sleeps ? 0 : h.out + h.jaw * 5 * (1 - h.up),
+        l = Math.hypot(dx, dy) || 1,
+        breath = Math.sin(this.age * 2.2 - i * 0.6) * (sleeps ? 1.1 : 0.7),
+        bob = go * (mix(Math.sin(beat * 2 - 0.7 - i * 0.5) * 1.5, Math.sin(beat - 0.5 - i * 0.45) * 4, this.fast));
+      springs(h, "x", rest[0] - this.pulled * (0.7 + i * 0.1) + clamp(dx / 60, -2, 2) * (1 - lie) + (dx / l) * reach - h.up * 5, 150 - i * 16, 15, dt);
+      springs(h, "y", rest[1] + bob * (1 - lie) - breath + clamp(-dy / 60, -2, 2) * (1 - lie) - (dy / l) * reach - h.up * 6, 150 - i * 16, 15, dt);
+    });
   }
-  // The middle one, too, in this order: left, middle, right.
-  all() {
-    return [this.heads[0], this, this.heads[1]];
+  // The crown of the one in the middle, for hands and hats.
+  crown() {
+    const h = this.three[1];
+    return [h.x * HOUNDSIZE, -h.y * HOUNDSIZE + 11];
   }
   // Where that head is on the screen, and where its mouth is.
   spot(i) {
-    const s = this.sit,
-      lie = this.low2,
-      x = mix(mix(PUP.head[0][0], PUP.head[1][0], s), 30, lie),
-      y = mix(-mix(PUP.head[0][1], PUP.head[1][1], s), 10, lie),
-      h = i === 1 ? { x: 0, y: 0 } : this.heads[i ? 1 : 0];
-    return [this.x + (x + h.x * (1 - lie * 0.4)) * this.f, this.y + y - h.y * (1 - lie * 0.75)];
+    const h = this.three[i];
+    return [this.x + h.x * HOUNDSIZE * this.f, this.y - h.y * HOUNDSIZE];
   }
-  mouth(i, far = 26) {
+  mouth(i, far = 17) {
     const [x, y] = this.spot(i),
-      h = i === 1 ? null : this.heads[i ? 1 : 0];
-    return [x + far * this.f * (h ? h.f2 : 1), y - 2];
+      h = this.three[i],
+      s = Math.sin(h.turn),
+      q = (h.pitch * s * Math.PI) / 180;
+    return [x + (far * s * Math.cos(q) - 5 * Math.sin(q)) * HOUNDSIZE * this.f, y - (far * s * Math.sin(q) + 5 * Math.cos(q)) * HOUNDSIZE];
+  }
+}
+// One of the heads. It is round, so what is on it goes round it: h.turn is 0 when it looks at us, and 1.57 to the side.
+function houndHead(g, h, k) {
+  // k: how wide the dog is just now. While it turns round the heads look at us, and stay as wide as heads are.
+  const turn = h.turn * clamp((k - 0.42) / 0.5, 0, 1),
+    s = Math.sin(turn),
+    open = clamp(h.jaw, 0, 1) * 7 + h.pant * (2.8 + Math.sin(h.t * 11) * 0.8) * (1 - h.jaw),
+    lag = h.ear * (s < 0 ? -1 : 1),
+    front = Math.abs(Math.cos(turn)),
+    C = HOUNDCOAT;
+  g.save();
+  g.move(h.x, h.y);
+  g.size(1 / k, 1);
+  g.turn((h.pitch - h.up * 42 - h.jaw * 7 * (1 - h.up)) * s + h.cocks * (0.35 + 0.65 * front), 0, 5);
+  const ears = (near) => {
+    for (const e of [-1, 1]) {
+      const a = turn + e * 1.15,
+        z = Math.cos(a);
+      if (z > 0 !== near) continue;
+      const x = 8.6 * Math.sin(a),
+        w = 4.2 + 1.4 * Math.abs(z),
+        out2 = Math.sin(a) * 4,
+        lean = lag * 0.24,
+        hangs = h.o.ears === 2 || (h.o.ears === 1 && e > 0),
+        col = near ? C : HOUNDFAR;
+      if (hangs) {
+        const tx = x + out2 * 0.9 - s * 2.4 + lean * 0.8,
+          ty = 5 - Math.abs(lean) * 0.8;
+        solid(g, `M${f1(x - w)} -7Q${f1(x)} -12 ${f1(x + w)} -7Q${f1(tx + w * 1.05)} ${f1(ty - 6)} ${f1(tx + 1)} ${f1(ty)}Q${f1(tx - w)} ${f1(ty - 2)} ${f1(x - w)} -7Z`, near ? HOUNDFAR : HOUNDLINE, 1.6, 0.9);
+      } else {
+        const tx = x + out2 * 0.7 - lean - s * 1.5,
+          ty = -21.5 + Math.abs(lean) * 0.7;
+        solid(g, `M${f1(x - w)} -5Q${f1(x - w * 0.9 + (tx - x) * 0.4)} -15 ${f1(tx)} ${f1(ty)}Q${f1(x + w * 1.1 + (tx - x) * 0.4)} -14 ${f1(x + w)} -5Z`, col, 1.6, 0.9);
+        if (near) g.path(`M${f1(x - w * 0.45)} -7Q${f1(x - w * 0.4 + (tx - x) * 0.4)} -13 ${f1(mix(x, tx, 0.85))} ${f1(ty + 4.4)}Q${f1(x + w * 0.55 + (tx - x) * 0.4)} -13 ${f1(x + w * 0.5)} -7Z`, "#b98390", "", 0, 0.75);
+      }
+    }
+  };
+  ears(false);
+  if (open > 0.6) {
+    // The lower jaw, what is in there, and a tongue that hangs out when it is happy.
+    skin(g, [[s * 6, 6 + open * 0.5, 6, 4.4], [s * 11.5, 6.4 + open, 5, 3.2]], HOUNDTAN, HOUNDLINE, 1.4);
+    g.oval(s * 10, 6 + open * 0.55, 5.4, 2.2 + open * 0.5, "#6a2c34", "", 0, 1);
+    if (h.pant > 0.3 && h.jaw < 0.5) {
+      const x = s * 12,
+        y = 6.4 + open,
+        sway = Math.sin(h.t * 11 + 0.8) * 0.7;
+      solid(g, `M${f1(x - 2.7)} ${f1(y - 2)}Q${f1(x - 3.2 + sway)} ${f1(y + 7 * h.pant)} ${f1(x + sway)} ${f1(y + 7.4 * h.pant)}Q${f1(x + 3.2 + sway)} ${f1(y + 7 * h.pant)} ${f1(x + 2.7)} ${f1(y - 2)}Z`, "#ef8fa0", 0.8, 0.7);
+    }
+  }
+  skin(g, [[0, 0, 11, 10.2], [s * 2, 3.4, 9.6, 7.8], [s * 8, 3, 7.6, 6.2], [s * 12.4, 3.4, 6, 5]], C, HOUNDLINE, 1.7);
+  // Tan where such dogs have it: the muzzle, and a spot over each eye.
+  g.oval(s * 11.6, 4.8, 6, 3.3, HOUNDTAN, "", 0, 1);
+  g.oval(s * 6.6, 6, 6, 2.6, HOUNDTAN, "", 0, 1);
+  g.path(`M${f1(s * 16.6)} 2.6Q${f1(s * 16)} 6.2 ${f1(s * 12 - 3 * front)} ${f1(6.8 - open * 0.08)}M${f1(s * 16.6)} 2.6Q${f1(s * 13 + 3.4 * front)} 6.6 ${f1(s * 9 + 5 * front)} 6.6`, "", HOUNDLINE, 0.9, 0.8);
+  solid(g, `M${f1(s * 16 - 3.2)} -0.4Q${f1(s * 16)} -2.6 ${f1(s * 16 + 3.2)} -0.4Q${f1(s * 16 + 2.4)} 2.8 ${f1(s * 16)} 3Q${f1(s * 16 - 2.4)} 2.8 ${f1(s * 16 - 3.2)} -0.4Z`, HOUNDLINE, 0, 0.5);
+  g.oval(s * 16 - 0.9, -0.5, 0.9, 0.5, "#a59cb8", "", 0, 0.9);
+  for (const e of [-1, 1]) {
+    const a = turn + e * 0.52,
+      z = clamp(Math.cos(a) * 1.7, 0, 1),
+      x = 9.4 * Math.sin(a),
+      y = -2.4;
+    if (z < 0.22) continue;
+    g.oval(x + s * 0.4, y - 5.2 + h.jaw * 1.4, 2 * z, 1.3, HOUNDTAN, "", 0, 1);
+    if (h.lid < 0.25 || h.up > 0.5) g.path(`M${f1(x - 2.8 * z)} ${f1(y)}Q${f1(x)} ${f1(y + (h.up > 0.5 ? -2.4 : 2.2))} ${f1(x + 2.8 * z)} ${f1(y)}`, "", HOUNDTAN, 1.3, 1);
+    else {
+      g.oval(x, y, 2.9 * z, 3.1 * h.lid, "#ffd777", HOUNDLINE, 0.8, 1);
+      g.oval(x + s * 0.7, y + 0.2, 1.7 * z, 2.2 * h.lid, INK, "", 0, 1);
+      g.oval(x + s * 0.7 + 0.6, y - 0.7, 0.6 * z, 0.6, WH, "", 0, 1);
+      // It means that, for as long as it barks.
+      if (h.jaw > 0.25) g.path(`M${f1(x - 3.4 * z)} ${f1(y - 2.6 - e * 1.1)}L${f1(x + 3.4 * z)} ${f1(y - 2.6 + e * 1.1)}`, "", HOUNDLINE, 1.8, clamp(h.jaw * 3 - 0.75, 0, 1));
+    }
+  }
+  ears(true);
+  g.restore();
+}
+// The dog under them.
+function drawHound(g, a) {
+  // From the front it is not as thin as paper.
+  const thin = Math.max(0.12, Math.abs(a.f)),
+    k = Math.max(0.42, thin);
+  g.size((HOUNDSIZE * k) / thin, HOUNDSIZE);
+  const s = a.sit,
+    lie = a.low2,
+    M = (k) => [mix(HOUND[k][0][0], HOUND[k][1][0], s), mix(HOUND[k][0][1], HOUND[k][1][1], s)],
+    go = a.walk * (1 - s),
+    beat = a.phase * Math.PI * 2,
+    bob = go * mix(Math.sin(beat * 2) * 1, Math.sin(beat) * 3.4, a.fast),
+    pitch = go * a.fast * Math.sin(beat + 0.9) * 3.6,
+    breath = Math.sin(a.age * 2.2) * 0.7 * (1 - go),
+    hip = M("hip"),
+    sh = M("shoulder"),
+    C = HOUNDCOAT;
+  hip[0] = mix(hip[0], -17, lie);
+  hip[1] = mix(hip[1] + bob - pitch, -10, lie);
+  sh[0] = mix(sh[0], 14, lie);
+  sh[1] = mix(sh[1] + bob + pitch - breath, -12 - breath, lie);
+  a.J = { hip, shoulder: sh };
+  const legs = legsOf(a, HOUND).map((l, i) => (lie > 0.02 ? [l[0], [mix(l[1][0], l[2] ? 31 + i * 3 : -3 + i * 3, lie), l[1][1]], l[2], l[3]] : l)),
+    down = Math.max(clamp((s - 0.35) * 3, 0, 1), lie),
+    // On the other side they stand a little further back.
+    apart = 6 * (1 - go) * (1 - down),
+    paw = (l, col) => solid(g, `M${f1(l[1][0] - 3.6)} ${f1(l[1][1])}Q${f1(l[1][0] - 4)} ${f1(l[1][1] - 5.4)} ${f1(l[1][0] + 1.6)} ${f1(l[1][1] - 5.2)}Q${f1(l[1][0] + 7.4)} ${f1(l[1][1] - 4.8)} ${f1(l[1][0] + 7)} ${f1(l[1][1])}Z`, col, 0.9, 0.8);
+  legs[1][1][0] += apart;
+  legs[3][1][0] -= apart;
+  solid(g, legShape(legs[1], 5.6, 2.5, Math.max(s, lie)), HOUNDFAR, 1.2, 0.9);
+  paw(legs[1], tone(HOUNDTAN, HOUNDFAR, 0.45));
+  if (down < 0.98) {
+    solid(g, legShape(legs[3], 7.6, 2.4), HOUNDFAR, 1.2, 0.9);
+    paw(legs[3], tone(HOUNDTAN, HOUNDFAR, 0.45));
+  }
+  // The tail says how the vote has gone.
+  const happy = Math.max(a.glad, (a.three[0].glad + a.three[1].glad + a.three[2].glad) / 3);
+  tailPath(a, hip[0] - 7, hip[1] - 3, mix(mix(-154, -172, s), -186, lie) + happy * Math.sin(a.age * 17) * 24, 30);
+  solid(g, taper([[hip[0] - 4, hip[1] - 2.4], ...a.along], [3.8, 3.4, 3, 2.7, 2.3, 1.9, 1.1]), C, 1.4, 0.9);
+  // Behind the body: the neck and the head on the other side.
+  const neck = (i) => {
+    const h = a.three[i],
+      root = [mix(h.o.root[0], [2, 20, 14][i], lie) + (sh[0] - 13) * (1 - lie), mix(h.o.root[1], -13, lie) + (sh[1] + 30) * (1 - lie)],
+      end = [h.x - Math.sin(h.turn) * 2.6, h.y + 4],
+      mid = [mix(root[0], end[0], 0.5) - 1.5 + i * 1.4, mix(root[1], end[1], 0.5) - (i ? 1.5 : 0)],
+      wide = [10, 7.8, 7];
+    solid(g, taper([root, mid, end], wide), i ? C : tone(C, HOUNDFAR, 0.5), 2, 0.9);
+    // A collar, across the neck.
+    const q = 0.66,
+      x = mix(mid[0], end[0], q * 0.75),
+      y = mix(mid[1], end[1], q * 0.75),
+      l = Math.hypot(end[0] - mid[0], end[1] - mid[1]) || 1,
+      ux = (end[0] - mid[0]) / l,
+      uy = (end[1] - mid[1]) / l,
+      w = 7.4;
+    g.path(`M${f1(x - uy * w)} ${f1(y + ux * w)}Q${f1(x - ux * 3.4)} ${f1(y - uy * 3.4)} ${f1(x + uy * w)} ${f1(y - ux * w)}`, "", HOUNDLINE, 5.4, 0.9);
+    g.path(`M${f1(x - uy * w)} ${f1(y + ux * w)}Q${f1(x - ux * 3.4)} ${f1(y - uy * 3.4)} ${f1(x + uy * w)} ${f1(y - ux * w)}`, "", h.o.collar, 3.6, 1);
+    knob(g, x - ux * 3 + uy * 0.4, y - uy * 3 + 0.6, 1.9, 1.9, BRASS, 0.5, 0.6);
+    return root;
+  };
+  neck(0);
+  houndHead(g, a.three[0], k);
+  const arch = mix(-0.4 - a.fast * go * Math.sin(beat) * 3.4, -3, s) * (1 - lie),
+    mid = [(hip[0] + sh[0]) / 2 - 1, (hip[1] + sh[1]) / 2 + arch];
+  g.piece(taper([[hip[0] - 3, hip[1] + mix(1, 3, s * (1 - lie))], [hip[0] + 2, hip[1]], mid, [sh[0] - 3, sh[1] + 1], [sh[0] + 5, sh[1] + 1]], [7.8, mix(9, 10.4, s), 8.2, 11.6, 8.6]));
+  g.lump(sh[0] + 3, sh[1] + 1.6, 11.4, mix(12.4, 10.6, lie));
+  if (down > 0.02) {
+    g.lump(hip[0] + 5, hip[1] + 3 * (1 - lie), 11.4 * down, mix(10.6, 8.8, lie) * down);
+    g.piece(taper([[hip[0], -2.8], [hip[0] + 9, -2.7], [hip[0] + 16 * down, -2.5]], [2.7, 2.7, 2.5]));
+  }
+  g.body(C, 3.4, 0.9, "", 1);
+  if (down < 0.98) {
+    etchLeg(g, legs[2], 8.6, 2.6, C, HOUNDLINE);
+    paw(legs[2], HOUNDTAN);
+  } else g.path(`M${f1(hip[0] + 11)} ${f1(hip[1] - 5)}Q${f1(hip[0] + 18)} ${f1(hip[1] + 1)} ${f1(hip[0] + 13)} ${f1(hip[1] + 8)}`, "", HOUNDLINE, 1, 0.5);
+  // Two spots on the chest.
+  g.oval(sh[0] + 9.6, sh[1] + 5 - 2 * lie, 3.4, 5.4 - 2 * lie, HOUNDTAN, "", 0, 0.95);
+  etchLeg(g, legs[0], 6.4, 2.6, C, HOUNDLINE, Math.max(s, lie));
+  paw(legs[0], HOUNDTAN);
+  for (const i of [1, 2]) {
+    const root = neck(i);
+    // It grows out of the shoulders, so there is no line where it begins.
+    g.oval(root[0] - 1, root[1] + 2.4, 8.6, 7.4, C, "", 0, 1);
+    houndHead(g, a.three[i], k);
+  }
+  if (a.onHead) {
+    const h = a.three[1];
+    g.move(h.x, h.y);
+    a.onHead(g, a);
   }
 }
 function* barks(r, c, n = 3, ms = 150) {
   for (let i = 0; i < n; i++) {
-    const h = c.all()[i % 3],
-      [x, y] = c.mouth(i % 3, 34);
-    h.howl = 0.3;
-    r.later(110, () => { h.howl = 0; });
+    const h = c.three[i % 3],
+      [x, y] = c.mouth(i % 3, 26);
+    h.snap = 1;
+    r.later(95, () => { h.snap = 0; });
     S.pat();
-    c.sqV = 1.2;
+    c.sqV = 0.9;
     r.fx("dash", { of: c, x: 60 + x - r.m.x, y: 110 - y - r.oy(), vx: 120 * c.d, vy: rnd(-30, 30), s: 0.8, life: 0.22 });
     yield r.w8(ms);
   }
@@ -2403,7 +2617,7 @@ ENDS.cerberus = {
     const b = gameBall(r, ...tipOf(r));
     slide(r, b, "k", 1, 200, spring2);
     r.to({ [d > 0 ? "ex" : "ax"]: 14 * d, [d > 0 ? "ey" : "ay"]: -4, gx: 6 * d });
-    for (const h of c.all()) {
+    for (const h of c.three) {
       h.sees = [b.x, b.y + 30];
       h.glad = 1;
     }
@@ -2425,15 +2639,15 @@ ENDS.cerberus = {
       b.x = nears(b.x, x, 60, 0.06);
       b.y = nears(b.y, y, 60, 0.06);
       c.shake = 3;
-      c.all()[i % 3].howl = 0.2;
-      r.later(90, () => { c.all()[i % 3].howl = 0; });
+      c.three[i % 3].snap = 0.5;
+      r.later(90, () => { c.three[i % 3].snap = 0; });
       S.pat();
       yield r.w8(130);
     }
     b.g = 900;
     b.vx = -60 * d;
     b.vy = 120;
-    for (const h of c.all()) h.glad = 0;
+    for (const h of c.three) h.glad = 0;
     c.d = -d;
     yield* barks(r, c, 5, 130);
     // It thinks. It has more of them.
@@ -2450,11 +2664,12 @@ ENDS.cerberus = {
     r.to({ b: 13 * d }, 1.6);
     const each = [b].concat(two);
     each.forEach((q, i) => {
-      arc(r, q, ...c.mouth(i, 27), 40 + i * 16, 480 + i * 90).then(() => {
+      arc(r, q, ...c.mouth(i, 19), 40 + i * 16, 480 + i * 90).then(() => {
         S.pat();
-        c.all()[i].glad = 1;
+        c.three[i].glad = 1;
+        slide(r, q, "k", 0.74, 160);
         q.move = (a) => {
-          [a.x, a.y] = c.mouth(i, 27);
+          [a.x, a.y] = c.mouth(i, 19);
           a.gone = c.gone;
         };
       });
@@ -2466,37 +2681,42 @@ ENDS.cerberus = {
     r.burst("heart", 3, (i) => off(r, c, -16 + i * 16, 90, { vy: -26, sway: 5, s: 0.9, life: 1.3 }));
     yield r.w8(900);
     // And who brings them back? None of them lets go of anything any more.
-    yield slide(r, c, "x", r.m.x + 74 * d, 900);
+    yield slide(r, c, "x", r.m.x + 104 * d, 900);
     r.to({ [d > 0 ? "ex" : "ax"]: 18 * d, [d > 0 ? "ey" : "ay"]: 24, oL: 1.1, oR: 1.1 });
     yield r.w8(400);
-    for (const h of c.all()) h.sees = [r.m.x, r.fl + 200];
+    for (const h of c.three) h.sees = [r.m.x, r.fl + 200];
     yield r.w8(700);
     r.to({ ex: 0, ey: 0, ax: 0, ay: 0, oL: 0.6, oR: 0.6 });
     yield r.w8(400);
     glad(r, { gx: 4 * d });
     yield r.w8(500);
-    for (const h of c.all()) h.sees = null;
+    for (const h of c.three) h.sees = null;
   },
   // It has two corners. That is one too few.
   *pats2(r, d, c, g2) {
-    yield slide(r, c, "x", r.m.x + 66 * d, 700);
+    yield slide(r, c, "x", r.m.x + 98 * d, 700);
     c.sits = 0;
     r.to({ gx: 6 * d, oL: 1.2, oR: 1.2, sy: 0.92 });
     yield r.w8(500);
     const pats = function* (i, n) {
+      // That head comes to meet the hand.
+      c.three[i].out = [13, 5, 0][i];
+      c.three[i].sees = [r.m.x, r.fl + 74];
       for (let k = 0; k < n; k++) {
-        const up = [16, 24, 8][i];
-        r.to({ [d > 0 ? "ex" : "ax"]: (k % 2 ? 22 : 13) * d, [d > 0 ? "ey" : "ay"]: up + (k % 2 ? 8 : 0), b: (k % 2 ? 9 : 5) * d });
+        const up = [20, 16, 4][i],
+          far = [18, 13, 9][i];
+        r.to({ [d > 0 ? "ex" : "ax"]: (far + (k % 2 ? 11 : 3)) * d, [d > 0 ? "ey" : "ay"]: up + (k % 2 ? 8 : 0), b: (k % 2 ? 9 : 5) * d });
         S.pat();
         yield r.w8(190);
       }
-      c.all()[i].glad = 1;
+      c.three[i].glad = 1;
+      c.three[i].out = 0;
       r.fx("heart", { of: c, x: 60 + c.spot(i)[0] - r.m.x, y: 110 - c.spot(i)[1] - r.oy() - 20, vy: -24, sway: 5, s: 0.8, life: 1.1 });
     };
     yield* pats(1, 3);
     yield* pats(0, 3);
     // The third one looks at it. It says nothing. It only looks.
-    const h = c.heads[1];
+    const h = c.three[2];
     h.sees = [r.m.x, r.fl + 30];
     r.to({ ex: 0, ey: 0, ax: 0, ay: 0, b: 0 });
     glad(r, { gx: 4 * d });
@@ -2507,22 +2727,22 @@ ENDS.cerberus = {
     r.to({ oL: 1.4, oR: 1.4, c: 0.5, gy: -4 });
     yield r.w8(800);
     // The others join in.
-    c.howl = 0.9;
-    c.heads[0].howl = 0.9;
-    for (const q of c.all()) q.glad = 0;
+    c.three[1].howl = 0.9;
+    c.three[0].howl = 0.9;
+    for (const q of c.three) q.glad = 0;
     r.squeeze = true;
     r.to({ sy: 0.84, ear: -0.5 });
     r.burst("note", 5, (i) => off(r, c, -30 + i * 15, 100, { vx: rnd(-20, 20), vy: -30, sway: 5, s: 1, life: 1.1 }));
     yield r.w8(900);
     r.squeeze = false;
     r.to({ sy: 1, ear: 0.9, oL: 1.3, oR: 1.3 });
-    for (const q of c.all()) q.howl = 0;
+    for (const q of c.three) q.howl = 0;
     yield r.w8(200);
     // Both corners, and with a foot. It is a question of balance.
     r.to({ [d > 0 ? "rx" : "lx"]: 26 * d, [d > 0 ? "ry" : "ly"]: -34, ex: d > 0 ? 24 : 0, ey: d > 0 ? 18 : 0, ax: d > 0 ? 34 : -22, ay: d > 0 ? 6 : 18, b: -7 * d, oL: 0.8, oR: 1.2 });
     for (let i = 0; i < 9; i++) {
       r.kick({ b: i % 2 ? 40 : -40, ex: i % 2 ? 60 : -60, ax: i % 2 ? -60 : 60, rx: i % 2 ? 50 : -50 });
-      if (i === 2) for (const q of c.all()) q.glad = 1;
+      if (i === 2) for (const q of c.three) q.glad = 1;
       if (i % 2) S.pat();
       yield r.w8(150);
     }
@@ -2534,16 +2754,17 @@ ENDS.cerberus = {
     yield r.tw("spin", -86 * d, 330, inn);
     S.land(0.5);
     c.sits = 99;
-    yield slide(r, c, "x", r.m.x + 40 * d, 260);
+    yield slide(r, c, "x", r.m.x + 84 * d, 300);
     r.squeeze = true;
     for (let i = 0; i < 6; i++) {
       r.kick({ b: i % 2 ? 50 : -50, sy: 2 });
-      c.all()[i % 3].howl = 0.15;
+      c.three[i % 3].out = 7;
+      r.later(80, () => { c.three[i % 3].out = 0; });
       r.fx("drop", { x: rnd(40, 80), y: rnd(60, 90), vx: rnd(-40, 40), vy: -60, g: 300, s: 0.6, life: 0.5 });
       S.pat();
       yield r.w8(140);
     }
-    for (const q of c.all()) q.howl = 0;
+    for (const q of c.three) q.howl = 0;
     r.squeeze = false;
     glad(r, { bl: 0.8 });
     r.burst("heart", 3, (i) => ({ x: 30 + i * 30, y: 40, vy: -26, sway: 5, s: 1, life: 1.4 }));
@@ -2563,17 +2784,17 @@ ENDS.cerberus = {
     yield r.w8(400);
     yield* plays(r, 4, 330);
     c.sits = 0;
-    c.heads[0].asleep = true;
-    c.heads[0].sees = [c.x + 40 * c.d, r.base - 60];
+    c.three[0].asleep = true;
+    c.three[0].sees = [c.x + 40 * c.d, r.base - 60];
     r.fx("z", { of: c, x: 60 + c.spot(0)[0] - r.m.x, y: 80 - c.spot(0)[1] - r.oy(), vx: 6, vy: -18, sway: 4, s: 0.8, life: 1.3 });
     yield* plays(r, 3, 330);
-    c.asleep = true;
-    c.sees = [c.x + 40 * c.d, r.base - 60];
+    c.three[1].asleep = true;
+    c.three[1].sees = [c.x + 40 * c.d, r.base - 60];
     slide(r, c, "low2", 1, 700);
     r.fx("z", { of: c, x: 60 + c.spot(1)[0] - r.m.x, y: 80 - c.spot(1)[1] - r.oy(), vx: 6, vy: -18, sway: 4, s: 0.8, life: 1.3 });
     yield* plays(r, 4, 330);
     // The third one likes it too much.
-    const h = c.heads[1];
+    const h = c.three[2];
     h.glad = 1;
     r.to({ gx: 6 * d, oL: 1.1, oR: 0.7 });
     yield r.w8(500);
@@ -2589,9 +2810,9 @@ ENDS.cerberus = {
     // Sh!
     yield r.w8(400);
     r.to({ [d > 0 ? "ex" : "ax"]: -20 * d, [d > 0 ? "ey" : "ay"]: 52, b: 6 * d, oL: 0.9, oR: 0.9, gx: 6 * d });
-    c.heads[0].asleep = false;
+    c.three[0].asleep = false;
     yield r.w8(600);
-    c.heads[0].asleep = true;
+    c.three[0].asleep = true;
     r.to({ ex: 0, ey: 0, ax: 0, ay: 0, b: 0 });
     // Then the two of them have a duet, very quietly.
     yield r.w8(300);
@@ -2617,8 +2838,10 @@ ENDS.cerberus = {
     r.setProp("");
     yield go(r, clamp(r.m.x - 96 * d, r.lo, r.hi), { v: 40, rate: 6, lean: 2, sy: 1.06 });
     yield r.w8(300);
-    c.asleep = c.heads[0].asleep = h.asleep = false;
-    c.sees = c.heads[0].sees = h.sees = null;
+    for (const q of c.three) {
+      q.asleep = false;
+      q.sees = null;
+    }
     slide(r, c, "low2", 0, 300);
   },
 };
@@ -2646,11 +2869,10 @@ CLIPS.cerberus = function* (r) {
   }
   r.to({ gy: 0, oL: 1, oR: 1 });
   yield* nods(r, 1);
-  c.glad = 1;
-  c.heads[0].glad = c.heads[1].glad = 1;
+  for (const h of c.three) h.glad = 1;
   yield r.w8(400);
   yield* ends(r, "cerberus", d, c);
-  c.asleep = false;
+  for (const h of c.three) h.asleep = false;
   if (!c.gone && !c.leaving) c.leave(r);
   rest(r);
 };

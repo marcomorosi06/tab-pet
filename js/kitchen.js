@@ -1727,8 +1727,9 @@ function drawNews(g, a) {
           k = 1 + 0.09 * Math.sin(i * 4.7 + x);
         R.push(`${f1(x * a.open + Math.cos(u) * 8 * k * a.holes)} ${f1(-30 + Math.sin(u) * 9 * k * a.holes)}`);
       }
-      g.path("M" + R.join("L") + "Z", WH, "#8f8878", 1, 1);
-      peep(g, [[x * a.open + a.gx, -30 + a.gy]], 3.6 * a.holes, 5.4 * a.holes, { lid: a.lidded ? 0 : 1 });
+      g.path("M" + R.join("L") + "Z", a.empty ? "#6f7596" : WH, "#8f8878", 1, 1);
+      // On its way through the air there is nobody behind it.
+      if (!a.empty) peep(g, [[x * a.open + a.gx, -30 + a.gy]], 3.6 * a.holes, 5.4 * a.holes, { lid: a.lidded ? 0 : 1 });
     }
 }
 const reads = (r, x, y, more) => put(r, x, y, [56, 8, 56, 74], drawNews, Object.assign({ open: 0.1, holes: 0, gx: 0, gy: 0, wave: 0, flipped: 1, upside: false, lidded: false }, more));
@@ -1852,6 +1853,8 @@ ENDS.paper = {
     n.move = null;
     s.back = true;
     n.holes = 1;
+    n.empty = true;
+    slide(r, n, "ky", 1, 200);
     slide(r, n, "rot", 300 * d, 900, lin);
     S.glide();
     r.to({ b: 14 * d, oL: 1.4, oR: 1.4, gx: 6 * d });
@@ -1860,6 +1863,7 @@ ENDS.paper = {
     n.rot = 0;
     n.wave = 0;
     n.holes = 1;
+    n.empty = false;
     n.gx = -3 * d;
     S.pat();
     startled(r, { gx: 6 * d, b: 0 });
@@ -1867,14 +1871,17 @@ ENDS.paper = {
     // Now the suspect is watching Tab. And Tab stands there without anything.
     r.to({ gx: 0, oL: 1.2, oR: 1.2 });
     yield r.w8(400);
-    // It is a sheet of paper itself, after all.
-    r.blankFace = true;
-    r.to({ sy: 1.02, ear: 0.1 });
+    // It is a sheet of paper itself, after all. Whoever shuts both eyes can not be seen.
+    r.to({ sy: 1.02, ear: 0.1, oL: 0, oR: 0, c: 0.15 });
     yield r.w8(900);
     n.gx = 3 * d;
     yield r.w8(400);
+    // Still there?
+    r.to({ [d > 0 ? "oR" : "oL"]: 0.5, gx: 6 * d });
+    yield r.w8(420);
     n.gx = -3 * d;
-    yield r.w8(700);
+    r.to({ oL: 0, oR: 0 }, 2);
+    yield r.w8(600);
     s.run = true;
     slide(r, n, "x", r.m.x + 64 * d, 800);
     yield slide(r, s, "x", r.m.x + 64 * d, 800);
@@ -1887,8 +1894,7 @@ ENDS.paper = {
     n.goesOff(d);
     s.goesOff(d);
     yield r.w8(1000);
-    r.blankFace = false;
-    r.to({ oL: 1, oR: 0.2, gx: 5 * d });
+    r.to({ oL: d > 0 ? 0.2 : 1, oR: d > 0 ? 1 : 0.2, gx: 5 * d });
     yield r.w8(500);
     glad(r);
     yield r.w8(700);
@@ -1975,11 +1981,16 @@ CLIPS.paper = function* (r) {
     r.fx("note", { x: 60 - 30 * d, y: 78, vx: -20 * d, vy: -24, sway: 4, s: 0.8, life: 0.9 });
     yield r.w8(300);
   }
-  const n = reads(r, r.m.x, r.fl, { upside: true });
+  // It holds it low, and reads over the edge of it.
+  const n = reads(r, r.m.x, r.fl, { upside: true, ky: 0.32 });
   inFront(r, n);
   S.fold();
+  r.to({ gx: 0, gy: 0, oL: 0.9, oR: 0.9 });
   yield slide(r, n, "open", 1, 340, spring2);
-  yield r.w8(700);
+  for (const q of [-5, 5]) {
+    r.to({ gx: q });
+    yield r.w8(350);
+  }
   // It is upside down.
   n.wave = 0.5;
   slide(r, n, "flipped", 0.05, 160).then(() => {
@@ -1987,8 +1998,12 @@ CLIPS.paper = function* (r) {
     n.wave = 0;
     slide(r, n, "flipped", 1, 160);
   });
+  r.to({ gx: 0, oL: 1.2, oR: 1.2 });
   yield r.w8(600);
-  yield slide(r, n, "holes", 1, 220, spring2);
+  // Now it goes up, and one still sees who is behind it.
+  slide(r, n, "ky", 1, 260);
+  yield r.w8(70);
+  yield slide(r, n, "holes", 1, 150, spring2);
   for (const q of [-3, 3]) {
     slide(r, n, "gx", q, 160);
     yield r.w8(430);
@@ -2000,14 +2015,12 @@ CLIPS.paper = function* (r) {
   yield slide(r, s, "x", x1, clamp(Math.abs(s.x - x1) * 6, 700, 2400), glide);
   s.run = false;
   yield r.w8(300);
-  // It turns round. The eyes are gone.
+  // It turns round. Nobody is looking, not at all.
   s.d = -d;
   n.lidded = true;
-  n.holes = 0;
   yield r.w8(900);
   s.d = d;
   n.lidded = false;
-  yield slide(r, n, "holes", 1, 160);
   yield r.w8(300);
   // After it, on tiptoe, behind the newspaper.
   s.run = true;
@@ -2351,8 +2364,8 @@ ENDS.thief = {
     slide(r, k, "ky", 1, 260, spring2);
     k.full = true;
     r.burst("dust", 6, (i) => off(r, k, (i - 2.5) * 16, 2, { vx: (i - 2.5) * 40, vy: -24, s: 1, life: 0.6 }));
-    yield r.w8(800);
-    for (let i = 0; i < 5; i++) {
+    yield r.w8(260);
+    for (let i = 0; i < 3; i++) {
       k.shake = 4;
       slide(r, k, "y", r.base + 8, 80).then(() => slide(r, k, "y", r.base, 80));
       S.pat();
@@ -2578,11 +2591,11 @@ CLIPS.thief = function* (r) {
   S.pat();
   glad(r);
   yield r.w8(600);
-  // And now it is not here.
+  // And now it is not here. Whoever shuts both eyes can not be seen.
   open(r, { gx: 0 });
   yield go(r, clamp(r.m.x - 56 * d, r.lo, r.hi), { v: 60, rate: 10 });
-  r.blankFace = true;
-  r.to({ sy: 1.02, gx: 0, ear: 0.1 });
+  const near = d > 0 ? "oR" : "oL";
+  r.to({ sy: 1.02, gx: 0, gy: 0, ear: 0.1, oL: 0, oR: 0, c: 0.15 });
   yield r.w8(900);
   const m = mouse(r, d > 0 ? r.U + 40 : -40, r.base, {
     d: -d,
@@ -2595,25 +2608,25 @@ CLIPS.thief = function* (r) {
       if (carries(g, a)) g.path("M-2 2V-5L14 -10L16 2Z", "#ffd23d", "#c98a1e", 1.4, 1);
     },
   });
+  // It has to know, of course.
+  r.later(350, () => r.to({ [near]: 0.45, gx: 6 * d }));
   yield slide(r, m, "x", x + 84 * d, clamp(Math.abs(m.x - x) * 5, 700, 2000), glide);
   m.run = false;
   // Is anybody there?
+  r.to({ oL: 0, oR: 0, gx: 0 }, 2);
   yield r.w8(500);
   m.d = d;
-  r.blankFace = false;
-  r.to({ oL: 0.3, oR: 0.9, gx: 6 * d });
+  r.to({ oL: 0.5, oR: 0.5, [near]: 0.95, gx: 6 * d });
   yield r.w8(500);
-  r.blankFace = true;
+  r.to({ oL: 0, oR: 0, gx: 0 }, 2);
   m.d = -d;
   yield r.w8(400);
   m.run = true;
   yield slide(r, m, "x", x + 46 * d, 500);
   m.run = false;
   yield r.w8(300);
-  r.blankFace = false;
   r.to({ oL: 0.8, oR: 0.8, gx: 6 * d, gy: 2 });
   yield* ends(r, "thief", d, c, k, s, m);
-  r.blankFace = false;
   for (const a of [c, k, s, m]) if (!a.gone && !a.leaving) a.leave(r);
   rest(r);
 };
