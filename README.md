@@ -250,6 +250,8 @@ After "Reactions for programs" is on in the menu Tab can be glad or upset about 
 make && tab-pet --react done || tab-pet --react fail
 ```
 
+That is for the installed package. With `start.sh` the program is in the folder of Tab: write `/path/to/tab-pet-0.27.5/build/tab-pet` instead of `tab-pet`.
+
 Names: `done`, `fail`, `hello`, `love`, `look`.
 
 ## Questions
