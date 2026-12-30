@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Tab desktop pet contributors
+# SPDX-License-Identifier: EUPL-1.2
+/build/
+*.rpm
+*.tar.gz
+CMakeLists.txt.user*

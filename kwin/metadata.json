@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "Tab desktop pet contributors" }],
+        "Description": "Tells Tab where windows are, so it can climb them. Sends position and size only, never titles or application names. Also wakes Tab when the pointer moves abruptly nearby.",
+        "Icon": "org.tabpet.Tab",
+        "Id": "tab-windows",
+        "License": "EUPL-1.2",
+        "Name": "Tab: window positions",
+        "Version": "0.27.5"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

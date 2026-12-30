@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Tab desktop pet contributors
+# SPDX-License-Identifier: EUPL-1.2
+[Unit]
+Description=Tab desktop pet
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/tab-pet
+# Tab starts itself again when it needs to, a few times at most. A second counter here would multiply them.
+Restart=no
+# Tab restricts itself at start. These lines repeat the rules from the outside.
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+MemoryDenyWriteExecute=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service @sandbox
+SystemCallErrorNumber=EPERM
+UMask=0077
+MemoryMax=300M
+TasksMax=40
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 26 92 92">
+  <!-- SPDX-License-Identifier: EUPL-1.2 -->
+  <path d="M35 34Q49 32.500 62 34L92 64C92.500 80 94 92 95.500 101Q97 110 88 110H32Q23 110 24.500 101C27 84 27.500 62 27 42Q27 34.500 35 34Z" fill="#ffffff" stroke="#5a6fe0" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M62 34Q61 50.500 66 60Q75.500 65 92 64Z" fill="#a9b8ff"/>
+  <ellipse cx="46" cy="84" rx="5.500" ry="8.500" fill="#1d1926"/>
+  <ellipse cx="74" cy="84" rx="5.500" ry="8.500" fill="#1d1926"/>
+</svg>

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tab
+GenericName=Desktop Pet
+Comment=A small paper friend that lives on your panel
+Exec=tab-pet
+Icon=org.tabpet.Tab
+Categories=Qt;KDE;Utility;
+Keywords=pet;mascot;companion;paper;
+StartupNotify=false
